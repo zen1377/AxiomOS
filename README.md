@@ -152,16 +152,61 @@ make clean
 ├── shell.c            # Shell implementation
 └── string.c           # String library
 ```
+## 🧭 Roadmap
 
-## Future Development
-- [ ] File system implementation
-- [ ] Process management
-- [ ] User mode support
-- [ ] Network stack
-- [ ] GUI interface
+### 0.2 — Sound Update
+- Stable file system write support  
+- Basic sound driver (system beeps)  
+- `.wav` playback support  
+- `neofetch` with ASCII logo  
+
+### 0.3 — Device Update
+- ATA/SATA drivers  
+- PS/2 mouse support  
+- Real-Time Clock (RTC)  
+- I/O layer implementation  
+
+### 0.4 — Storage Update
+- Custom miniEXT file system  
+- `fsck` utility  
+- Disk monitoring tools  
+- Optimized RAM disk  
+
+### 0.5 — Memory Update
+- Virtual memory (paging)  
+- Page manager + swap  
+- Memory protection between processes  
+
+### 0.6 — Shell Update
+- `-h` flag for commands  
+- Utilities: `cat`, `echo`, `grep`-like tools  
+- Improved TUI (colors, fonts, themes)  
+- Random number generator  
+
+### 0.7 — Language Update
+- Ukrainian localization  
+- Language switcher  
+- Internationalization library  
+
+### 0.8 — Security Update
+- Access rights model  
+- Shell password support  
+- File permission checks  
+
+### 0.9 — Network Update
+- TCP/IP stack  
+- `ping`, `ifconfig` utilities  
+- Telnet server/client  
+
+### 1.0 — GUI Update (Desktop milestone)
+- Graphical desktop environment  
+- Window manager  
+- Icons, GUI mouse support  
+- File manager, text editor, audio player 
 
 ## Contributing
 Contributions are welcome! Please read the contributing guidelines before submitting pull requests.
 
 ## License
+
 This project is available under the MIT License. See LICENSE for details.
