@@ -4,8 +4,15 @@
 
 // Keyboard state
 static int shift_pressed = 0;
+static int ctrl_pressed = 0;
 static int caps_lock_on = 0;
 static int num_lock_on = 0;
+
+// Control key scan codes
+#define SCANCODE_LEFT_CTRL  0x1D
+#define SCANCODE_RIGHT_CTRL 0x1D  // Same on most keyboards
+#define SCANCODE_CAPS_LOCK  0x3A
+#define SCANCODE_NUM_LOCK   0x45
 
 // Numpad scan codes
 #define SCANCODE_NUMPAD_7 0x47
@@ -83,6 +90,29 @@ char keyboard_get_char(void) {
         return 0;
     }
 
+    // Обробка Ctrl
+    if (scancode == SCANCODE_LEFT_CTRL) {
+        ctrl_pressed = !is_release;
+        return 0;
+    }
+
+    // Обробка Caps Lock (тільки при натисканні)
+    if (!is_release && scancode == SCANCODE_CAPS_LOCK) {
+        keyboard_toggle_caps_lock();
+        return 0;
+    }
+
+    // Обробка Num Lock (тільки при натисканні)
+    if (!is_release && scancode == SCANCODE_NUM_LOCK) {
+        keyboard_toggle_num_lock();
+        return 0;
+    }
+
+    // Обробка Ctrl+C (переривання)
+    if (!is_release && ctrl_pressed && scancode == 0x2E) {  // 'c' scancode
+        return '\x03';  // ETX (End of Text) - стандартний код для Ctrl+C
+    }
+
     // Обробка стрілок (тільки при натисканні)
     if (!is_release) {
         switch (scancode) {
@@ -97,11 +127,66 @@ char keyboard_get_char(void) {
         }
     }
 
+    // Обробка numpad при увімкненому Num Lock
+    if (!is_release && num_lock_on) {
+        switch (scancode) {
+            case SCANCODE_NUMPAD_0: return '0';
+            case SCANCODE_NUMPAD_1: return '1';
+            case SCANCODE_NUMPAD_2: return '2';
+            case SCANCODE_NUMPAD_3: return '3';
+            case SCANCODE_NUMPAD_4: return '4';
+            case SCANCODE_NUMPAD_5: return '5';
+            case SCANCODE_NUMPAD_6: return '6';
+            case SCANCODE_NUMPAD_7: return '7';
+            case SCANCODE_NUMPAD_8: return '8';
+            case SCANCODE_NUMPAD_9: return '9';
+            case SCANCODE_NUMPAD_DOT: return '.';
+            case SCANCODE_NUMPAD_SLASH: return '/';
+            case SCANCODE_NUMPAD_STAR: return '*';
+            case SCANCODE_NUMPAD_MINUS: return '-';
+            case SCANCODE_NUMPAD_PLUS: return '+';
+        }
+    }
+
     // Звичайні символи (тільки при натисканні)
     if (!is_release) {
         char c = scancode_to_ascii[scancode];
-        if (c >= 'a' && c <= 'z' && (shift_pressed || caps_lock_on)) {
-            c = c - 'a' + 'A';  // Конвертуємо в верхній регістр
+        // Обробка великих літер: якщо натиснутий Shift або увімкнений Caps Lock
+        if (c >= 'a' && c <= 'z') {
+            if (shift_pressed ^ caps_lock_on) {  // XOR: велика літера якщо Shift XOR Caps Lock
+                c = c - 'a' + 'A';
+            }
+        }
+        // Обробка символів з Shift (наприклад, цифри з символами)
+        else if (shift_pressed && c >= '0' && c <= '9') {
+            switch (c) {
+                case '1': return '!';
+                case '2': return '@';
+                case '3': return '#';
+                case '4': return '$';
+                case '5': return '%';
+                case '6': return '^';
+                case '7': return '&';
+                case '8': return '*';
+                case '9': return '(';
+                case '0': return ')';
+            }
+        }
+        // Обробка інших символів з Shift
+        else if (shift_pressed) {
+            switch (c) {
+                case ';': return ':';  // Shift+; = :
+                case '\'': return '"'; // Shift+' = "
+                case '`': return '~';  // Shift+` = ~
+                case ',': return '<';  // Shift+, = <
+                case '.': return '>';  // Shift+. = >
+                case '/': return '?';  // Shift+/ = ?
+                case '[': return '{';  // Shift+[ = {
+                case ']': return '}';  // Shift+] = }
+                case '\\': return '|'; // Shift+\ = |
+                case '-': return '_';  // Shift+- = _
+                case '=': return '+';  // Shift+= = +
+            }
         }
         return c;
     }
@@ -133,8 +218,11 @@ char keyboard_scancode_to_char(uint8_t scancode) {
     // Перевіряємо чи це звичайний символ
     if (scancode < sizeof(scancode_to_ascii)) {
         char c = scancode_to_ascii[scancode];
-        if (c >= 'a' && c <= 'z' && (shift_pressed || caps_lock_on)) {
-            c = c - 'a' + 'A';  // Конвертуємо в верхній регістр
+        // Обробка великих літер: використовуємо ту саму логіку що і в keyboard_get_char
+        if (c >= 'a' && c <= 'z') {
+            if (shift_pressed ^ caps_lock_on) {  // XOR: велика літера якщо Shift XOR Caps Lock
+                c = c - 'a' + 'A';
+            }
         }
         return c;
     }

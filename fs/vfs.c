@@ -1,6 +1,12 @@
 #include "../include/vfs.h"
 #include "../include/memory.h"
 #include "../include/string.h"
+#include "../include/disk.h"
+
+static vfs_ino_t alloc_inode(void);
+static uint32_t alloc_block(void);
+static void vfs_sync_block(void* block_addr);
+static void vfs_load_block(void* block_addr);
 
 static void* fs_base;
 static struct vfs_superblock* sb;
@@ -10,15 +16,48 @@ static struct vfs_inode* inode_table;
 static void* data_blocks;
 
 // Initialize filesystem on disk
+
+static void vfs_sync_block(void* block_addr) {
+    uint32_t block_offset = (uint8_t*)block_addr - (uint8_t*)fs_base;
+    uint32_t lba = block_offset / 512;
+    uint32_t count = VFS_BLOCK_SIZE / 512;
+    
+    for(uint32_t i = 0; i < count; i++) {
+        disk_write_sector(lba + i, (uint8_t*)block_addr + (i * 512));
+    }
+}
+
+static void vfs_load_block(void* block_addr) {
+    uint32_t block_offset = (uint8_t*)block_addr - (uint8_t*)fs_base;
+    uint32_t lba = block_offset / 512;
+    uint32_t count = VFS_BLOCK_SIZE / 512;
+    
+    for(uint32_t i = 0; i < count; i++) {
+        disk_read_sector(lba + i, (uint8_t*)block_addr + (i * 512));
+    }
+}
+
 void vfs_init(void* disk_start, size_t disk_size) {
+    if (!disk_start || disk_size < VFS_BLOCK_SIZE * 4) {
+        return; // Invalid parameters
+    }
+
     fs_base = disk_start;
     
-    // Initialize superblock
+    // Load superblock from disk
+    vfs_load_block(fs_base);
+    
+    // Initialize or verify superblock
     sb = (struct vfs_superblock*)fs_base;
-    sb->magic = VFS_MAGIC;
-    sb->block_size = VFS_BLOCK_SIZE;
-    sb->block_count = disk_size / VFS_BLOCK_SIZE;
-    sb->inode_count = sb->block_count / 10; // 10% for inodes
+    if (sb->magic != VFS_MAGIC) {
+        // New filesystem, initialize it
+        sb->magic = VFS_MAGIC;
+        sb->block_size = VFS_BLOCK_SIZE;
+        sb->block_count = disk_size / VFS_BLOCK_SIZE;
+        sb->inode_count = sb->block_count / 10; // 10% for inodes
+        sb->free_inodes = sb->inode_count;
+        sb->free_blocks = sb->block_count - (3 + sb->inode_count / (VFS_BLOCK_SIZE / sizeof(struct vfs_inode)));
+    } // Closing brace for if (sb->magic != VFS_MAGIC)
     
     // Setup bitmap locations
     inode_bitmap = (uint32_t*)((char*)fs_base + VFS_BLOCK_SIZE);

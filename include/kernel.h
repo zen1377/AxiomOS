@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "sound.h"
+#include "disk.h"
 
 // VGA text mode constants
 #define VGA_WIDTH 80   // Standard VGA width

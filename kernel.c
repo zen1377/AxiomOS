@@ -4,6 +4,7 @@
 #include "include/shell.h"
 #include "include/memory.h"
 #include "include/string.h"
+#include "fs/simple_fs.h"
 
 // Terminal state - exposed for shell.c
 size_t terminal_row;
@@ -72,6 +73,7 @@ void terminal_write_error(const char* data) {
     terminal_color = ERROR_COLOR;
     terminal_writestring(data);
     terminal_color = old_color;
+    sound_error_beep(); // Add sound feedback for errors
 }
 
 void terminal_write_system(const char* data) {
@@ -89,7 +91,11 @@ void terminal_write_user(const char* data) {
 }
 
 void kernel_main(void) {
-    // Ініціалізація терміналу
+    // Initialize memory manager FIRST (before anything that uses malloc)
+    memory_initialize(HEAP_START, INITIAL_HEAP_SIZE);
+    
+    // Initialize hardware
+    sound_initialize();
     terminal_initialize();
     terminal_clear();
     
@@ -101,6 +107,9 @@ void kernel_main(void) {
         terminal_writestring("\n");
     }
     terminal_color = old_color;  // Відновлюємо оригінальний колір
+    
+    // Ініціалізація файлової системи
+    fs_init();
     
     // Ініціалізація клавіатури
     keyboard_initialize();
